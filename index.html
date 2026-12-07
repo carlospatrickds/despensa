@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#783f32"><meta name="description" content="Controle inteligente de compras, estoque e consumo doméstico">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
+<title>Despensa — Compras & Estoque</title>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">D</div><div><strong>Despensa</strong><small>CONTROLE INTELIGENTE</small></div></div>
+  <div class="top-actions"><span id="connection" class="status">Modo local</span><button class="icon-btn" id="settingsBtn" title="Configurações">⚙</button></div>
+</header>
+<div class="shell">
+<aside class="sidebar">
+  <nav id="nav">
+    <button class="nav-item active" data-page="dashboard">▦ <span>Visão geral</span></button>
+    <button class="nav-item" data-page="notas">▤ <span>Notas e compras</span></button>
+    <button class="nav-item" data-page="estoque">▣ <span>Estoque</span></button>
+    <button class="nav-item" data-page="consumo">⇣ <span>Consumo</span></button>
+    <button class="nav-item" data-page="produtos">◫ <span>Produtos</span></button>
+    <button class="nav-item" data-page="relatorios">▥ <span>Relatórios</span></button>
+  </nav>
+  <div class="side-note"><span class="dot"></span> Seus dados ficam neste dispositivo até conectar a nuvem.</div>
+</aside>
+<main class="main">
+<section class="page active" id="page-dashboard">
+  <div class="page-head"><div><p class="eyebrow">RESUMO DOMÉSTICO</p><h1>Visão geral</h1><p class="muted">Acompanhe compras, estoque e consumo em um só lugar.</p></div><button class="primary" data-go="notas">＋ Registrar compra</button></div>
+  <div class="metrics">
+    <article class="metric"><span>Compras no mês</span><strong id="mPurchases">R$ 0,00</strong><small>Notas registradas neste mês</small></article>
+    <article class="metric"><span>Itens em estoque</span><strong id="mStock">0</strong><small>Produtos com saldo positivo</small></article>
+    <article class="metric"><span>Movimentações</span><strong id="mMoves">0</strong><small>Entradas, saídas e ajustes</small></article>
+    <article class="metric"><span>Reposição sugerida</span><strong id="mLow">0</strong><small>Abaixo do estoque mínimo</small></article>
+  </div>
+  <div class="dashboard-grid">
+    <article class="panel"><div class="panel-head"><div><h2>Despesas por segmento</h2><p class="muted">Compras registradas no mês</p></div></div><div id="categoryBars" class="bars empty">Registre uma compra para visualizar os dados.</div></article>
+    <article class="panel"><div class="panel-head"><div><h2>Estoque para atenção</h2><p class="muted">Produtos abaixo do mínimo</p></div><button class="text-btn" data-go="estoque">Ver estoque →</button></div><div id="lowList" class="simple-list empty">Nenhum produto cadastrado.</div></article>
+  </div>
+  <article class="panel"><div class="panel-head"><div><h2>Movimentações recentes</h2><p class="muted">Últimos registros do estoque</p></div><button class="text-btn" data-go="consumo">Ver histórico →</button></div><div id="recentMoves" class="table-wrap"></div></article>
+</section>
+
+<section class="page" id="page-notas">
+ <div class="page-head"><div><p class="eyebrow">ENTRADA DE DADOS</p><h1>Notas e compras</h1><p class="muted">Importe um PDF ou fotografe o cupom fiscal.</p></div></div>
+ <div class="upload-grid">
+  <article class="panel upload-card"><div class="upload-icon">▤</div><h2>Importar documento</h2><p class="muted">PDF, JPG ou PNG. Você poderá revisar os itens antes de lançar no estoque.</p><label class="primary file-label">Escolher arquivo<input id="fileInput" type="file" accept="application/pdf,image/*" multiple></label><div id="fileNames" class="file-names"></div></article>
+  <article class="panel upload-card"><div class="upload-icon">▣</div><h2>Fotografar nota</h2><p class="muted">Abra a câmera do celular para capturar o cupom ou a nota.</p><label class="secondary file-label">Abrir câmera<input id="cameraInput" type="file" accept="image/*" capture="environment"></label><small class="muted">A disponibilidade depende do navegador e das permissões do aparelho.</small></article>
+ </div>
+ <article class="panel"><div class="panel-head"><div><h2>Compra manual</h2><p class="muted">Use para registrar compras enquanto a integração de IA não estiver configurada.</p></div></div>
+  <form id="purchaseForm" class="form-grid">
+   <label>Mercado / estabelecimento<input id="market" required placeholder="Ex.: Supermercado Central"></label>
+   <label>Data da compra<input id="purchaseDate" type="date" required></label>
+   <label>Valor total da nota (R$)<input id="invoiceTotal" type="number" min="0" step=".01" placeholder="0,00"></label>
+   <label>Observação<input id="purchaseNote" placeholder="Opcional"></label>
+   <div class="form-actions"><button class="primary" type="submit">Salvar compra</button></div>
+  </form>
+  <div id="purchaseFeedback" class="feedback"></div>
+ </article>
+ <article class="panel"><div class="panel-head"><div><h2>Itens da compra</h2><p class="muted">Adicione produtos e quantidades para entrada automática no estoque.</p></div><button class="secondary small" id="addPurchaseItem">＋ Adicionar item</button></div>
+  <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Qtd. embalagens</th><th>Conteúdo / embalagem</th><th>Unidade</th><th>Preço unit. (R$)</th><th></th></tr></thead><tbody id="purchaseItems"></tbody></table></div>
+  <div class="form-actions"><button class="primary" id="postPurchase">Conferir e lançar no estoque</button></div>
+ </article>
+</section>
+
+<section class="page" id="page-estoque">
+ <div class="page-head"><div><p class="eyebrow">POSIÇÃO ATUAL</p><h1>Estoque</h1><p class="muted">Saldo calculado a partir de todas as movimentações.</p></div><button class="primary" data-go="produtos">＋ Cadastrar produto</button></div>
+ <article class="panel"><div class="toolbar"><input id="stockSearch" placeholder="Buscar produto..."><select id="stockFilter"><option value="all">Todos os produtos</option><option value="low">Abaixo do mínimo</option><option value="positive">Com estoque</option></select></div>
+ <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Segmento</th><th>Saldo</th><th>Mínimo</th><th>Unidade</th><th>Status</th><th>Ação</th></tr></thead><tbody id="stockRows"></tbody></table></div></article>
+</section>
+
+<section class="page" id="page-consumo">
+ <div class="page-head"><div><p class="eyebrow">SAÍDAS E AJUSTES</p><h1>Consumo e movimentações</h1><p class="muted">Registre consumo, perdas ou correções de saldo.</p></div></div>
+ <article class="panel"><h2>Registrar saída ou ajuste</h2><form id="movementForm" class="form-grid">
+  <label>Produto<select id="moveProduct" required></select></label>
+  <label>Tipo<select id="moveType"><option value="consumption">Consumo</option><option value="loss">Perda / descarte</option><option value="adjustment">Ajuste de estoque</option></select></label>
+  <label>Quantidade<input id="moveQty" type="number" min=".001" step=".001" required placeholder="Ex.: 1,2"></label>
+  <label>Unidade<input id="moveUnit" readonly placeholder="Unidade do produto"></label>
+  <label>Data<input id="moveDate" type="date" required></label>
+  <label>Observação<input id="moveNote" placeholder="Opcional"></label>
+  <div class="form-actions"><button class="primary" type="submit">Registrar movimentação</button></div>
+ </form><div id="moveFeedback" class="feedback"></div></article>
+ <article class="panel"><div class="panel-head"><div><h2>Histórico</h2><p class="muted">Entradas e saídas preservadas para auditoria.</p></div></div><div id="movementHistory" class="table-wrap"></div></article>
+</section>
+
+<section class="page" id="page-produtos">
+ <div class="page-head"><div><p class="eyebrow">CATÁLOGO PADRONIZADO</p><h1>Produtos</h1><p class="muted">Cadastre a unidade de controle e o conteúdo de cada embalagem.</p></div></div>
+ <article class="panel"><h2>Cadastrar produto</h2><form id="productForm" class="form-grid">
+  <label>Nome do produto<input id="pName" required placeholder="Ex.: Leite integral"></label>
+  <label>Marca<input id="pBrand" placeholder="Marca (opcional)"></label>
+  <label>Segmento<select id="pCategory"><option>Mercearia</option><option>Laticínios</option><option>Carnes e aves</option><option>Hortifruti</option><option>Bebidas</option><option>Limpeza</option><option>Higiene pessoal</option><option>Padaria</option><option>Congelados</option><option>Outros</option></select></label>
+  <label>Unidade-base<select id="pUnit"><option value="kg">kg</option><option value="L">L</option><option value="un">unidade</option><option value="g">g</option><option value="ml">ml</option></select></label>
+  <label>Conteúdo por embalagem<input id="pPack" type="number" min=".001" step=".001" value="1" required></label>
+  <label>Unidade do conteúdo<select id="pPackUnit"><option value="kg">kg</option><option value="g">g</option><option value="L">L</option><option value="ml">ml</option><option value="un">unidade</option></select></label>
+  <label>Estoque mínimo<input id="pMin" type="number" min="0" step=".001" value="0"></label>
+  <label>Código / EAN<input id="pBarcode" placeholder="Opcional"></label>
+  <div class="form-actions"><button class="primary" type="submit">Salvar produto</button></div>
+ </form></article>
+ <article class="panel"><div class="panel-head"><h2>Produtos cadastrados</h2><span id="productCount" class="muted"></span></div><div id="productList" class="simple-list"></div></article>
+</section>
+
+<section class="page" id="page-relatorios">
+ <div class="page-head"><div><p class="eyebrow">ANÁLISE DE DESPESAS</p><h1>Relatórios</h1><p class="muted">Compare períodos, mercados e segmentos.</p></div><button class="secondary" id="exportCsv">↓ Exportar movimentações CSV</button></div>
+ <article class="panel"><div class="toolbar"><label>Período<select id="reportPeriod"><option value="month">Mês atual</option><option value="quarter">Trimestre atual</option><option value="year">Ano atual</option><option value="all">Todo o histórico</option></select></label></div><div class="metrics compact"><article class="metric"><span>Total de compras</span><strong id="rPurchases">R$ 0,00</strong></article><article class="metric"><span>Itens consumidos</span><strong id="rConsumed">0</strong></article><article class="metric"><span>Mercados</span><strong id="rMarkets">0</strong></article></div><div class="dashboard-grid"><div><h2>Compras por segmento</h2><div id="reportCategories" class="bars"></div></div><div><h2>Compras por mercado</h2><div id="reportMarkets" class="simple-list"></div></div></div></article>
+</section>
+
+<section class="page" id="page-settings">
+ <div class="page-head"><div><p class="eyebrow">CONFIGURAÇÃO</p><h1>Conexões</h1><p class="muted">Configure o Supabase e a função segura de análise por IA.</p></div></div>
+ <article class="panel"><h2>Supabase</h2><p class="muted">Informe a URL do projeto e a chave pública (anon/publishable). Nunca coloque aqui a chave service_role.</p><form id="settingsForm" class="form-grid"><label>URL do projeto<input id="sbUrl" type="url" placeholder="https://seuprojeto.supabase.co"></label><label>Chave pública<input id="sbKey" type="password" placeholder="Chave anon / publishable"></label><label>Endpoint da IA<input id="aiEndpoint" type="url" placeholder="https://seuprojeto.supabase.co/functions/v1/analisar-nota"></label><div class="form-actions"><button class="primary">Salvar configurações</button><button class="secondary" type="button" id="testCloud">Testar conexão</button></div></form><div id="settingsFeedback" class="feedback"></div></article>
+ <article class="panel"><h2>Segurança e privacidade</h2><ul class="security-list"><li>Chaves secretas de IA devem ficar em função de servidor, nunca no navegador.</li><li>Use políticas RLS no Supabase para separar os dados de cada residência.</li><li>O documento original deve ser preservado para conferência.</li><li>A IA deve sugerir itens; o usuário confirma antes de lançar no estoque.</li></ul></article>
+ <article class="panel"><h2>Dados deste dispositivo</h2><p class="muted">A versão inicial mantém uma cópia local para testes. Exporte seus dados antes de limpar o navegador.</p><button class="danger-outline" id="clearData">Apagar dados locais</button></article>
+</section>
+<footer>DESPENSA · Controle doméstico inteligente <span>Versão inicial 0.1</span></footer>
+</main></div>
+<div id="toast" class="toast" role="status"></div>
+<script src="app.js"></script>
+</body></html>
